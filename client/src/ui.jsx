@@ -60,8 +60,8 @@ export function Carousel({ items, onOpen, h = 440 }) {
   const nudge = (d) => { hold(3500); el.current.scrollBy({ left: d * el.current.clientWidth * 0.7, behavior: 'smooth' }); };
   return (
     <div className="car" onMouseEnter={() => (st.current.hold = true)} onMouseLeave={() => hold(1200)}>
-      <div className="car-track" ref={el} style={{ height: h }} onTouchStart={() => hold(4000)} onWheel={() => hold(2500)} onPointerDown={() => hold(4000)}>
-        {items.map((it, i) => <img key={it.src + i} src={it.thumb || it.src} loading="lazy" alt={it.caption || 'Chinedu and Amarachi'} onClick={() => onOpen(i)} />)}
+      <div className="car-track" ref={el} style={{ height: `min(${h}px, 62vw)` }} onTouchStart={() => hold(4000)} onWheel={() => hold(2500)} onPointerDown={() => hold(4000)}>
+        {items.map((it, i) => <img key={it.src + i} src={it.thumb || it.src} decoding="async" alt={it.caption || 'Chinedu and Amarachi'} onClick={() => onOpen(i)} />)}
       </div>
       <button className="car-b l" onClick={() => nudge(-1)} aria-label="Scroll left"><ArrowLeft2 size={22} /></button>
       <button className="car-b r" onClick={() => nudge(1)} aria-label="Scroll right"><ArrowRight2 size={22} /></button>

@@ -18,12 +18,12 @@ const STORY = [
 
 const ease = [0.22, 1, 0.36, 1];
 const NAV = [['story', 'Our story', Heart], ['schedule', 'The day', Calendar], ['attire', 'Attire', Gift], ['notes', 'Notes', Sms], ['venue', 'Venue', Location], ['rsvp', 'RSVP', Ticket], ['camera', 'Camera', CamIcon], ['memories', 'Album', GalIcon]];
-function Reveal({ children, delay = 0, x = 0, y = 40, className }) {
-  return <motion.div className={className} initial={{ opacity: 0, x, y }} whileInView={{ opacity: 1, x: 0, y: 0 }} viewport={{ once: true, margin: '-8%' }} transition={{ duration: 0.9, delay, ease }}>{children}</motion.div>;
+function Reveal({ children, delay = 0, x = 0, y = 28, className }) {
+  return <motion.div className={className} initial={{ opacity: 0, x, y }} whileInView={{ opacity: 1, x: 0, y: 0 }} viewport={{ once: true, amount: 0.05 }} transition={{ duration: 0.8, delay, ease }}>{children}</motion.div>;
 }
 function Section({ id, title, children, wide }) {
   return <section id={id} className={`sec ${wide ? 'wide' : ''}`}>
-    <h2><span className="mask"><motion.span initial={{ y: '115%' }} whileInView={{ y: 0 }} viewport={{ once: true, margin: '-10%' }} transition={{ duration: 1, ease }}>{title}</motion.span></span></h2>{children}</section>;
+    <h2><span className="mask"><motion.span initial={{ y: '115%' }} whileInView={{ y: 0 }} viewport={{ once: true, amount: 0.05 }} transition={{ duration: 0.85, ease }}>{title}</motion.span></span></h2>{children}</section>;
 }
 function Header({ show }) {
   const [solid, setSolid] = useState(false), [menu, setMenu] = useState(false), [act, setAct] = useState('');
@@ -93,7 +93,7 @@ function Gallery() {
     {err && <p className="note">{err}</p>}
     {items.length === 0 ? <p className="note">No approved photos yet. Scan your QR code on the day, or add your own below.</p> : <>
       {tab === 'official' && <Carousel items={items} onOpen={setLb} h={380} />}
-      <div className="masonry">{items.map((it, i) => <motion.img key={it.src} src={it.thumb} loading="lazy" alt={it.caption} onClick={() => setLb(i)} initial={{ opacity: 0, scale: 0.94 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} whileHover={{ scale: 1.02 }} transition={{ duration: 0.6, ease }} />)}</div></>}
+      <div className="masonry">{items.map((it, i) => <motion.img key={it.src} src={it.thumb} decoding="async" alt={it.caption} onClick={() => setLb(i)} initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} whileHover={{ scale: 1.02 }} transition={{ duration: 0.45, ease }} />)}</div></>}
     <Lightbox items={items} index={lb} setIndex={setLb} />
     <form className="form contrib" onSubmit={send}>
       <h3>Add photos you took</h3>
@@ -177,10 +177,10 @@ export default function Home({ visible, preloadVideo = true }) {
       <Section id="story" title="Our love story" wide>
         <ol className="story">{STORY.map((s, i) => (
           <li key={s.date} className={`st st${i}`}>
-            <motion.div className="st-img" initial={{ clipPath: 'inset(0 0 100% 0)' }} whileInView={{ clipPath: 'inset(0 0 0% 0)' }} viewport={{ once: true, margin: '-12%' }} transition={{ duration: 1.3, ease }} onClick={() => setLb(ALL.indexOf(s.img))}>
-              <motion.img src={photo(s.img, 1000)} loading="lazy" alt="" initial={{ scale: 1.3 }} whileInView={{ scale: 1 }} viewport={{ once: true }} whileHover={{ scale: 1.05 }} transition={{ duration: 1.6, ease }} />
+            <motion.div className="st-img" initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.05 }} transition={{ duration: 0.85, ease }} onClick={() => setLb(ALL.indexOf(s.img))}>
+              <motion.img src={photo(s.img, 1000)} decoding="async" alt={s.title} initial={{ scale: 1.08 }} whileInView={{ scale: 1 }} viewport={{ once: true, amount: 0.05 }} whileHover={{ scale: 1.04 }} transition={{ duration: 1.1, ease }} />
             </motion.div>
-            <Reveal x={i % 2 ? -50 : 50} y={0} delay={0.2}><time>{s.date}</time><h3>{s.title}</h3><p>{s.text}</p></Reveal>
+            <Reveal x={i % 2 ? -30 : 30} y={0} delay={0.15}><time>{s.date}</time><h3>{s.title}</h3><p>{s.text}</p></Reveal>
           </li>))}
         </ol>
         <Reveal><Carousel items={official} onOpen={setLb} /></Reveal>
@@ -189,7 +189,7 @@ export default function Home({ visible, preloadVideo = true }) {
 
       <Section id="schedule" title="The day">
         {EVENTS.map((e, i) => (
-          <motion.article key={e.id} className="ev" initial={{ opacity: 0, x: i % 2 ? 60 : -60 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true, margin: '-10%' }} transition={{ duration: 0.9, ease }}>
+          <motion.article key={e.id} className="ev" initial={{ opacity: 0, x: i % 2 ? 40 : -40 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true, amount: 0.05 }} transition={{ duration: 0.8, ease }}>
             <div><h3>{e.name}</h3><p><Calendar size={16} /> {fdate(e.date)}, {e.start}–{e.end}</p><p><Location size={16} /> {e.venue}, {e.address}</p><p className="mut">{e.desc}</p></div>
             <div className="ev-b"><motion.a whileTap={{ scale: 0.96 }} className="btn ghost" href={gcal(e)} target="_blank" rel="noreferrer">Google Calendar</motion.a><motion.button whileTap={{ scale: 0.96 }} className="btn ghost" onClick={() => downloadIcs(e)}>Apple / Outlook (.ics)</motion.button></div>
           </motion.article>))}
@@ -197,17 +197,17 @@ export default function Home({ visible, preloadVideo = true }) {
 
       <Section id="attire" title="Colours of the day" wide>
         <div className="attire">
-          <div><div className="sw">{PALETTE.map(([n, c], i) => <motion.div key={n} initial={{ scale: 0, rotate: -40 }} whileInView={{ scale: 1, rotate: 0 }} viewport={{ once: true }} transition={{ type: 'spring', stiffness: 160, damping: 14, delay: i * 0.12 }}><i style={{ background: c }} /><span>{n}</span></motion.div>)}</div>
+          <div><div className="sw">{PALETTE.map(([n, c], i) => <motion.div key={n} initial={{ scale: 0, rotate: -40 }} whileInView={{ scale: 1, rotate: 0 }} viewport={{ once: true, amount: 0.05 }} transition={{ type: 'spring', stiffness: 160, damping: 14, delay: i * 0.12 }}><i style={{ background: c }} /><span>{n}</span></motion.div>)}</div>
             <Reveal><h3>Women</h3><p>{ATTIRE.women}</p><h3>Men</h3><p>{ATTIRE.men}</p></Reveal></div>
-          <div className="pair"><Reveal y={60}><img src={photo(4, 700)} loading="lazy" alt="Couple in charcoal formal wear" /></Reveal><Reveal y={90} delay={0.15}><img src={photo(14, 700)} loading="lazy" alt="Couple standing together" /></Reveal></div>
+          <div className="pair"><Reveal y={30}><img src={photo(4, 700)} decoding="async" alt="Couple in charcoal formal wear" /></Reveal><Reveal y={45} delay={0.12}><img src={photo(14, 700)} decoding="async" alt="Couple standing together" /></Reveal></div>
         </div>
       </Section>
 
       <Section id="notes" title="Notes from us" wide>
         <div className="letters">
           {[['bride', 'A note from Amarachi', 8, NOTES.bride, 6], ['groom', 'A note from Chinedu', 11, NOTES.groom, -6]].map(([k, t, n, txt, r]) => (
-            <motion.article key={k} className="letter" initial={{ opacity: 0, y: 80, rotate: r }} whileInView={{ opacity: 1, y: 0, rotate: r / 7 }} viewport={{ once: true, margin: '-10%' }} whileHover={{ rotate: 0, y: -6 }} transition={{ duration: 1, ease }}>
-              <img src={photo(n, 600)} loading="lazy" alt={t} /><h3>{t}</h3><p>{txt}</p></motion.article>))}
+            <motion.article key={k} className="letter" initial={{ opacity: 0, y: 50, rotate: r }} whileInView={{ opacity: 1, y: 0, rotate: r / 7 }} viewport={{ once: true, amount: 0.05 }} whileHover={{ rotate: 0, y: -6 }} transition={{ duration: 0.85, ease }}>
+              <img src={photo(n, 600)} decoding="async" alt={t} /><h3>{t}</h3><p>{txt}</p></motion.article>))}
         </div>
       </Section>
 
