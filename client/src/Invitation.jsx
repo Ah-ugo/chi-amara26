@@ -38,7 +38,7 @@ function sealTex() {
 const ext = (s, depth) => new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelThickness: 0.005, bevelSize: 0.005, bevelSegments: 3, curveSegments: 6 });
 const poly = (pts) => { const s = new THREE.Shape(); pts.forEach(([a, b], i) => (i ? s.lineTo(a, b) : s.moveTo(a, b))); s.closePath(); return s; };
 
-function Scene({ go, onDone, reduce }) {
+function Scene({ go, onDone, reduce, mobile }) {
   const { viewport } = useThree();
   const grain = useMemo(grainTex, []), face = useMemo(cardTex, []), seal = useMemo(sealTex, []);
   const geo = useMemo(() => {
@@ -89,7 +89,7 @@ function Scene({ go, onDone, reduce }) {
       <directionalLight position={[-3.5, 4.5, 5]} intensity={2.4} color="#fff0de" castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004} shadow-camera-left={-6} shadow-camera-right={6} shadow-camera-top={6} shadow-camera-bottom={-6} />
       <ambientLight intensity={0.25} />
       <mesh position={[0, 0, -1.4]} receiveShadow><planeGeometry args={[40, 30]} /><shadowMaterial opacity={0.5} /></mesh>
-      <Sparkles count={50} scale={[9, 6, 3]} size={2.2} speed={0.25} opacity={0.5} color="#f1c9a0" />
+      <Sparkles count={mobile ? 20 : 50} scale={[9, 6, 3]} size={2.2} speed={0.25} opacity={0.5} color="#f1c9a0" />
 
       <group ref={g}
         onClick={(e) => { e.stopPropagation(); go || S.current.k < 1 || window.dispatchEvent(new Event('inv-open')); }}
@@ -120,10 +120,11 @@ function Scene({ go, onDone, reduce }) {
 export default function Invitation({ onOpened, onStartMusic, done }) {
   const [ready, setReady] = useState(false), [go, setGo] = useState(false);
   const reduce = useMemo(() => matchMedia('(prefers-reduced-motion: reduce)').matches, []);
+  const mobile = useMemo(() => matchMedia('(max-width: 640px)').matches, []);
   const webgl = useMemo(() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; } }, []);
   useEffect(() => {
-    const t = setTimeout(() => setReady(true), 3000);
-    document.fonts.load(`italic 80px ${FONT}`).then(() => document.fonts.ready).then(() => { clearTimeout(t); setReady(true); });
+    const t = setTimeout(() => setReady(true), 800);
+    document.fonts.load(`italic 80px ${FONT}`).then(() => { clearTimeout(t); setReady(true); });
     return () => clearTimeout(t);
   }, []);
   const open = () => { if (go) return; setGo(true); onStartMusic?.(); if (!webgl) onOpened(); };
@@ -133,7 +134,7 @@ export default function Invitation({ onOpened, onStartMusic, done }) {
       {!ready && <div className="inv-load">Preparing your invitation…</div>}
       {ready && webgl && (
         <Canvas shadows dpr={[1, 2]} camera={{ position: [0, 0.2, CAM_Z], fov: 35 }} gl={{ antialias: true, alpha: true }} aria-hidden>
-          <Scene go={go} onDone={onOpened} reduce={reduce} />
+          <Scene go={go} onDone={onOpened} reduce={reduce} mobile={mobile} />
         </Canvas>
       )}
       {ready && !webgl && <div className="inv-load"><span>Chinedu &amp; Amarachi<br />26 December 2026</span></div>}
