@@ -5,7 +5,7 @@ import { Environment, Lightformer, Sparkles } from '@react-three/drei';
 import { animate } from 'framer-motion';
 import { WEDDING } from './data.js';
 
-const W = 3.4, H = 2.3, CW = 3.0, CH = 2.0, CAM_Z = 7;
+const W = mobile ? 2.6 : 3.4, H = mobile ? 1.75 : 2.3, CW = mobile ? 2.3 : 3.0, CH = mobile ? 1.55 : 2.0, CAM_Z = mobile ? 5.2 : 7;
 const FONT = '"Cormorant Garamond", Georgia, serif';
 
 /* ---------- procedural paper materials (no network, no stock art) ---------- */
@@ -117,13 +117,23 @@ function Scene({ go, onDone, reduce, mobile }) {
   );
 }
 
+function Loader() {
+  const reduce = useMemo(() => matchMedia('(prefers-reduced-motion: reduce)').matches, []);
+  return (
+    <div className="loader">
+      <div className="loader-ring" style={{ animation: reduce ? 'none' : 'spin 1.1s linear infinite' }} />
+      <div className="loader-mark">CA</div>
+    </div>
+  );
+}
+
 export default function Invitation({ onOpened, onStartMusic, done }) {
   const [ready, setReady] = useState(false), [go, setGo] = useState(false);
   const reduce = useMemo(() => matchMedia('(prefers-reduced-motion: reduce)').matches, []);
   const mobile = useMemo(() => matchMedia('(max-width: 640px)').matches, []);
   const webgl = useMemo(() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; } }, []);
   useEffect(() => {
-    const t = setTimeout(() => setReady(true), 800);
+    const t = setTimeout(() => setReady(true), 600);
     document.fonts.load(`italic 80px ${FONT}`).then(() => { clearTimeout(t); setReady(true); });
     return () => clearTimeout(t);
   }, []);
@@ -131,7 +141,7 @@ export default function Invitation({ onOpened, onStartMusic, done }) {
   useEffect(() => { window.addEventListener('inv-open', open); return () => window.removeEventListener('inv-open', open); });
   return (
     <div className={`inv ${done ? 'done' : ''}`}>
-      {!ready && <div className="inv-load">Preparing your invitation…</div>}
+      {!ready && <Loader />}
       {ready && webgl && (
         <Canvas shadows dpr={[1, 2]} camera={{ position: [0, 0.2, CAM_Z], fov: 35 }} gl={{ antialias: true, alpha: true }} aria-hidden>
           <Scene go={go} onDone={onOpened} reduce={reduce} mobile={mobile} />

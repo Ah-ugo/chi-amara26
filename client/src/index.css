@@ -69,6 +69,10 @@ body{background:var(--ivory) var(--grain)}
 .inv-ui{position:absolute;left:0;right:0;bottom:max(2rem,env(safe-area-inset-bottom));display:grid;justify-items:center;gap:.8rem;color:#f1e3d2;font:italic 1.5rem var(--serif);text-align:center}.inv-ui p{margin:0}
 .inv-ui .btn{background:#f6efe6;color:var(--ink);font-family:var(--sans)}
 .inv-load{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#f1e3d2;font:italic 1.6rem var(--serif)}
+.loader{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 38%,#51403a 0,#1b1411 62%,#0b0807);color:#f1e3d2}
+.loader-mark{font:700 64px var(--serif);letter-spacing:-3px;text-transform:uppercase;position:relative;z-index:2}
+.loader-ring{position:relative;width:94px;height:94px;border:2.5px solid var(--brass);border-radius:50%;border-top-color:transparent;z-index:1}
+@keyframes spin{to{transform:rotate(360deg)}}
 /* page is full-bleed */
 .sheet{opacity:0;transition:opacity 1s}.sheet.in{opacity:1}
 .hdr{position:fixed;top:0;left:0;right:0;z-index:60;height:68px;display:flex;align-items:center;justify-content:space-between;padding:0 clamp(1rem,3vw,2.5rem);color:#fff;transition:background .4s,color .4s,box-shadow .4s}
