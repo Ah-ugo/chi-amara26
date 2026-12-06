@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useScroll, useTransform, useMotionValueEvent } from 'framer-motion';
-import { Heart, Calendar, Gift, Sms, Location, Ticket, Camera as CamIcon, Gallery as GalIcon, HambergerMenu, CloseCircle, ArrowDown2, DocumentDownload, Eye, Send2 } from 'iconsax-react';
+import { Heart, Calendar, Gift, Sms, Location, Ticket, Camera as CamIcon, Gallery as GalIcon, HambergerMenu, CloseCircle, ArrowDown2, DocumentDownload, Eye, Send2, Play, Pause, VolumeHigh, VolumeSlash } from 'iconsax-react';
 import { Link } from 'react-router-dom';
 import { api } from './api.js';
 import { photo, ALL, WEDDING, TAGLINE, EVENTS, PALETTE, ATTIRE, NOTES, gcal, downloadIcs } from './data.js';
@@ -118,6 +118,31 @@ function Qr() {
   return (<div className="qr"><img src={src} alt="Scan to open your disposable camera" /><p className="qr-cap">Scan to open your disposable camera</p></div>);
 }
 
+export function Music({ audio }) {
+  const [on, setOn] = useState(false), [vol, setVol] = useState(0.6), [muted, setMuted] = useState(false), [ok, setOk] = useState(true);
+  useEffect(() => {
+    const a = audio.current;
+    if (!a) return;
+    a.onplay = () => setOn(true);
+    a.onpause = () => setOn(false);
+    a.onerror = () => setOk(false);
+  }, [audio]);
+  useEffect(() => {
+    if (!audio.current) return;
+    audio.current.volume = vol;
+    audio.current.muted = muted;
+  }, [audio, vol, muted]);
+  if (!ok) return null;
+  return (
+    <div className="music" role="group" aria-label="Wedding music">
+      <button onClick={() => (on ? audio.current.pause() : audio.current.play().catch(() => {}))} aria-label={on ? 'Pause music' : 'Play music'}>{on ? <Pause size={18} variant="Bold" /> : <Play size={18} variant="Bold" />}</button>
+      <span className={`eq ${on && !muted ? 'on' : ''}`} aria-hidden><i /><i /><i /><i /></span>
+      <button onClick={() => setMuted(!muted)} aria-label={muted ? 'Unmute' : 'Mute'}>{muted ? <VolumeSlash size={18} /> : <VolumeHigh size={18} />}</button>
+      <input type="range" min="0" max="1" step="0.05" value={vol} onChange={(e) => setVol(+e.target.value)} aria-label="Volume" />
+    </div>
+  );
+}
+
 export default function Home({ visible, preloadVideo = true }) {
   const [lb, setLb] = useState(null), hero = useRef(), vids = useRef([]);
   const past = Date.now() > WEDDING.getTime() + 864e5;
@@ -130,8 +155,8 @@ export default function Home({ visible, preloadVideo = true }) {
     }
     if (preloadVideo) vids.current.forEach((v) => v?.play().catch(() => {}));
   }, [preloadVideo]);
-  const line = (t, d) => <span className="ln"><motion.span initial={{ y: '110%' }} animate={{ y: visible ? 0 : '110%' }} transition={{ duration: 1.2, ease, delay: d }}>{t}</motion.span></span>;
-  const fade = (d) => ({ initial: { opacity: 0, y: 24 }, animate: { opacity: visible ? 1 : 0, y: visible ? 0 : 24 }, transition: { duration: 1, ease, delay: d } });
+  const line = (t, d) => <span className="ln"><motion.span initial={{ y: '110%' }} animate={{ y: visible ? 0 : '110%' }} transition={{ duration: 0.85, ease, delay: d }}>{t}</motion.span></span>;
+  const fade = (d) => ({ initial: { opacity: 0, y: 20 }, animate: { opacity: visible ? 1 : 0, y: visible ? 0 : 20 }, transition: { duration: 0.75, ease, delay: d } });
   return (
     <main className={`sheet ${visible ? 'in' : ''}`} id="top" aria-hidden={!visible}>
       <Header show={visible} />
@@ -140,11 +165,11 @@ export default function Home({ visible, preloadVideo = true }) {
           {['bg', 'fg'].map((c, i) => <video key={c} ref={(e) => (vids.current[i] = e)} className={c} src="/video/hero.mp4" poster="/video/poster.jpg" autoPlay={preloadVideo} muted loop playsInline preload={preloadVideo ? 'auto' : 'none'} aria-hidden />)}
         </motion.div>
         <motion.div className="hero-in" style={{ y: ty, opacity: to }}>
-          <motion.p className="brand" {...fade(0.5)}>CHI-AMARA26</motion.p>
-          <h1>{line('Chinedu', 0.6)}<span className="amp">{line('&', 0.8)}</span>{line('Amarachi', 0.9)}</h1>
-          <motion.p className="date" {...fade(1.4)}>26 December 2026</motion.p>
-          <motion.p className="tag" {...fade(1.6)}>{TAGLINE}</motion.p>
-          <motion.div {...fade(1.8)}><Countdown target={WEDDING.getTime()} /></motion.div>
+          <motion.p className="brand" {...fade(0.08)}>CHI-AMARA26</motion.p>
+          <h1>{line('Chinedu', 0.12)}<span className="amp">{line('&', 0.22)}</span>{line('Amarachi', 0.3)}</h1>
+          <motion.p className="date" {...fade(0.45)}>26 December 2026</motion.p>
+          <motion.p className="tag" {...fade(0.55)}>{TAGLINE}</motion.p>
+          <motion.div {...fade(0.65)}><Countdown target={WEDDING.getTime()} /></motion.div>
           <motion.a className="scroll-hint" href="#story" aria-label="Scroll to our story" animate={{ y: [0, 8, 0] }} transition={{ repeat: Infinity, duration: 2 }}><ArrowDown2 size={26} /></motion.a>
         </motion.div>
       </header>

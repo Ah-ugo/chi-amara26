@@ -24,12 +24,7 @@ function grainTex() {
   return t;
 }
 
-function cardTex() {
-  const w = 1536, h = 1024, c = document.createElement('canvas'); c.width = w; c.height = h;
-  const x = c.getContext('2d');
-  x.fillStyle = '#fbf6ee';
-  x.fillRect(0, 0, w, h);
-
+function makeNoisePattern() {
   const p = document.createElement('canvas'); p.width = p.height = 96;
   const px = p.getContext('2d'), pd = px.createImageData(96, 96);
   for (let i = 0; i < pd.data.length; i += 4) {
@@ -39,9 +34,17 @@ function cardTex() {
     }
   }
   px.putImageData(pd, 0, 0);
-  const pat = x.createPattern(p, 'repeat');
-  if (pat) { x.fillStyle = pat; x.fillRect(0, 0, w, h); }
+  return p;
+}
 
+function drawCard(c, noiseCanvas) {
+  const w = c.width, h = c.height, x = c.getContext('2d');
+  x.fillStyle = '#fbf6ee';
+  x.fillRect(0, 0, w, h);
+  if (noiseCanvas) {
+    const pat = x.createPattern(noiseCanvas, 'repeat');
+    if (pat) { x.fillStyle = pat; x.fillRect(0, 0, w, h); }
+  }
   x.strokeStyle = '#b8895a'; x.lineWidth = 4; x.strokeRect(46, 46, w - 92, h - 92);
   x.lineWidth = 1.5; x.strokeRect(64, 64, w - 128, h - 128);
   x.textAlign = 'center'; x.fillStyle = '#3b3e44';
@@ -55,33 +58,42 @@ function cardTex() {
   if ('letterSpacing' in x) x.letterSpacing = '12px';
   x.fillStyle = '#b8895a';
   x.fillText('CHI-AMARA26', w / 2, 905);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 4;
-  return t;
 }
 
-function sealTex() {
-  const c = document.createElement('canvas'); c.width = c.height = 256;
+function drawSeal(c) {
   const x = c.getContext('2d');
   const g = x.createRadialGradient(100, 90, 10, 128, 128, 128);
   g.addColorStop(0, '#dcb98a'); g.addColorStop(1, '#8a5d34');
   x.fillStyle = g; x.fillRect(0, 0, 256, 256);
   x.strokeStyle = '#6e4724'; x.lineWidth = 6; x.beginPath(); x.arc(128, 128, 98, 0, 7); x.stroke();
   x.fillStyle = '#6e4724'; x.textAlign = 'center'; x.font = `italic 600 92px ${FONT}`; x.fillText('C·A', 128, 156);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace; t.center.set(0.5, 0.5); t.rotation = Math.PI;
-  return t;
 }
 
-const ext = (s, depth) => new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelThickness: 0.005, bevelSize: 0.005, bevelSegments: 2, curveSegments: 6 });
+const ext = (s, depth) => new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelThickness: 0.005, bevelSize: 0.005, bevelSegments: 1, curveSegments: 4 });
 const poly = (pts) => { const s = new THREE.Shape(); pts.forEach(([a, b], i) => (i ? s.lineTo(a, b) : s.moveTo(a, b))); s.closePath(); return s; };
 
-function Scene({ go, onDone, onOpen, onFirstFrame, reduce, compact }) {
+function Scene({ go, fontsReady, onDone, onOpen, onFirstFrame, reduce, compact }) {
   const { viewport, size, camera } = useThree();
   const grain = useMemo(grainTex, []);
-  const face = useMemo(cardTex, []);
-  const seal = useMemo(sealTex, []);
+  const noise = useMemo(makeNoisePattern, []);
+  const faceObj = useMemo(() => {
+    const c = document.createElement('canvas'); c.width = 1536; c.height = 1024;
+    drawCard(c, noise);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    return { canvas: c, tex };
+  }, [noise]);
+  const sealObj = useMemo(() => {
+    const c = document.createElement('canvas'); c.width = c.height = 256;
+    drawSeal(c);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.center.set(0.5, 0.5);
+    tex.rotation = Math.PI;
+    return { canvas: c, tex };
+  }, []);
+
   const geo = useMemo(() => {
     const flapShape = poly([[-W / 2, 0], [W / 2, 0], [0, -H * 0.6]]);
     return {
@@ -91,10 +103,46 @@ function Scene({ go, onDone, onOpen, onFirstFrame, reduce, compact }) {
       liner: new THREE.ShapeGeometry(flapShape),
     };
   }, []);
+
+  const mats = useMemo(() => {
+    const paper = { roughness: 0.88, sheen: 1, sheenRoughness: 0.5, sheenColor: '#fff0dd', bumpMap: grain, bumpScale: 0.6 };
+    const edge = new THREE.MeshStandardMaterial({ color: '#f3ebdf', roughness: 0.9 });
+    const cardFront = new THREE.MeshPhysicalMaterial({ map: faceObj.tex, roughness: 0.8, sheen: 0.6, sheenColor: '#fff', bumpMap: grain, bumpScale: 0.25 });
+    const envelopeCream = new THREE.MeshPhysicalMaterial({ color: '#ecd2b6', ...paper });
+    const envelopeBack = new THREE.MeshPhysicalMaterial({ color: '#c99a72', ...paper });
+    const liner = new THREE.MeshPhysicalMaterial({ color: '#3b3e44', roughness: 0.6, sheen: 1, sheenColor: '#8a8d94', bumpMap: grain, bumpScale: 0.3 });
+    const sealRim = new THREE.MeshPhysicalMaterial({ color: '#8a5d34', roughness: 0.35, clearcoat: 1, clearcoatRoughness: 0.25 });
+    const sealFace = new THREE.MeshPhysicalMaterial({ map: sealObj.tex, roughness: 0.35, clearcoat: 1, clearcoatRoughness: 0.2 });
+    return {
+      back: envelopeBack,
+      frontAndFlap: envelopeCream,
+      liner,
+      card: [edge, edge, edge, edge, cardFront, edge],
+      seal: [sealRim, sealFace, sealRim],
+    };
+  }, [grain, faceObj.tex, sealObj.tex]);
+
+  useEffect(() => () => {
+    grain.dispose();
+    faceObj.tex.dispose();
+    sealObj.tex.dispose();
+    Object.values(geo).forEach((x) => x.dispose());
+    [mats.back, mats.frontAndFlap, mats.liner, mats.card[0], mats.card[4], mats.seal[0], mats.seal[1]].forEach((m) => m.dispose());
+  }, [grain, faceObj.tex, sealObj.tex, geo, mats]);
+
   const S = useRef({ k: 1, flap: 0, lift: 0, rise: 0, fly: 0, seal: 1 });
   const g = useRef(), frontMesh = useRef(), flap = useRef(), card = useRef(), sealM = useRef();
-  const signaled = useRef(false), renderFrames = useRef(0);
+  const signaled = useRef(false), fontDrawn = useRef(false), renderAfterFont = useRef(0), renderFrames = useRef(0);
   const proj = useMemo(() => new THREE.Vector3(), []);
+
+  useEffect(() => {
+    if (!fontsReady) return;
+    drawCard(faceObj.canvas, noise);
+    faceObj.tex.needsUpdate = true;
+    drawSeal(sealObj.canvas);
+    sealObj.tex.needsUpdate = true;
+    fontDrawn.current = true;
+  }, [fontsReady, faceObj, sealObj, noise]);
 
   useEffect(() => {
     const m = sealM.current;
@@ -102,7 +150,8 @@ function Scene({ go, onDone, onOpen, onFirstFrame, reduce, compact }) {
     m.onAfterRender = (renderer) => {
       if (signaled.current) return;
       renderFrames.current += 1;
-      if (renderFrames.current < 2 || !frontMesh.current) return;
+      if (fontDrawn.current) renderAfterFont.current += 1;
+      if (!fontDrawn.current || renderFrames.current < 2 || renderAfterFont.current < 1 || !frontMesh.current) return;
 
       const ctx = renderer.getContext();
       const w = ctx.drawingBufferWidth;
@@ -126,17 +175,35 @@ function Scene({ go, onDone, onOpen, onFirstFrame, reduce, compact }) {
   useEffect(() => {
     if (!go) return;
     let dead = false;
+    let riseTimer;
+    const ctrls = [];
     const q = reduce ? 0.05 : 1;
-    const T = (a, b, d, e, k) => animate(a, b, { duration: d * q, ease: e, onUpdate: (v) => (S.current[k] = v) });
+    const T = (a, b, d, e, k) => {
+      const c = animate(a, b, { duration: d * q, ease: e, onUpdate: (v) => (S.current[k] = v) });
+      ctrls.push(c);
+      return c;
+    };
     (async () => {
-      T(1, 0, 1.2, 'easeInOut', 'k');
-      await T(1, 0, 0.5, 'easeIn', 'seal');
-      await Promise.all([T(0, 1, 1.5, [0.5, 0, 0.2, 1], 'flap'), T(0, 1, 1.7, 'easeInOut', 'lift')]);
-      await T(0, 1, 1.4, [0.45, 0, 0.2, 1], 'rise');
-      await T(0, 1, 1.8, [0.6, 0, 0.25, 1], 'fly');
+      T(1, 0, 0.75, 'easeInOut', 'k');
+      T(1, 0, 0.32, 'easeIn', 'seal');
+      await Promise.all([
+        T(0, 1, 0.92, [0.4, 0, 0.2, 1], 'flap'),
+        T(0, 1, 1.0, 'easeInOut', 'lift'),
+        new Promise((res) => {
+          riseTimer = setTimeout(() => {
+            if (dead) return res();
+            Promise.resolve(T(0, 1, 0.85, [0.45, 0, 0.2, 1], 'rise')).then(res);
+          }, 380 * q);
+        }),
+      ]);
+      if (!dead) await T(0, 1, 0.9, [0.5, 0, 0.2, 1], 'fly');
       if (!dead) onDone();
     })();
-    return () => { dead = true; };
+    return () => {
+      dead = true;
+      clearTimeout(riseTimer);
+      ctrls.forEach((c) => c.stop?.());
+    };
   }, [go, reduce, onDone]);
 
   useFrame((st) => {
@@ -165,7 +232,6 @@ function Scene({ go, onDone, onOpen, onFirstFrame, reduce, compact }) {
     card.current.rotation.z = Math.sin(f * Math.PI) * 0.04;
   });
 
-  const paper = { roughness: 0.88, sheen: 1, sheenRoughness: 0.5, sheenColor: '#fff0dd', bumpMap: grain, bumpScale: 0.6 };
   return (
     <>
       <Environment resolution={64}>
@@ -182,22 +248,16 @@ function Scene({ go, onDone, onOpen, onFirstFrame, reduce, compact }) {
         onClick={(e) => { e.stopPropagation(); if (!go && S.current.k >= 1) onOpen(); }}
         onPointerOver={() => (document.body.style.cursor = 'pointer')}
         onPointerOut={() => (document.body.style.cursor = '')}>
-        <mesh geometry={geo.back} castShadow receiveShadow position={[0, 0, -0.01]}><meshPhysicalMaterial color="#c99a72" {...paper} /></mesh>
-        <mesh ref={card} castShadow receiveShadow position={[0, 0, 0.03]}>
+        <mesh geometry={geo.back} material={mats.back} castShadow receiveShadow position={[0, 0, -0.01]} />
+        <mesh ref={card} material={mats.card} castShadow receiveShadow position={[0, 0, 0.03]}>
           <boxGeometry args={[CW, CH, 0.012]} />
-          {[0, 1, 2, 3].map((i) => <meshStandardMaterial key={i} attach={`material-${i}`} color="#f3ebdf" roughness={0.9} />)}
-          <meshPhysicalMaterial attach="material-4" map={face} roughness={0.8} sheen={0.6} sheenColor="#fff" bumpMap={grain} bumpScale={0.25} />
-          <meshStandardMaterial attach="material-5" color="#f3ebdf" roughness={0.9} />
         </mesh>
-        <mesh ref={frontMesh} geometry={geo.front} castShadow receiveShadow position={[0, 0, 0.05]}><meshPhysicalMaterial color="#ecd2b6" {...paper} /></mesh>
+        <mesh ref={frontMesh} geometry={geo.front} material={mats.frontAndFlap} castShadow receiveShadow position={[0, 0, 0.05]} />
         <group ref={flap} position={[0, H / 2, 0.078]}>
-          <mesh geometry={geo.flap} castShadow receiveShadow><meshPhysicalMaterial color="#ecd2b6" {...paper} /></mesh>
-          <mesh geometry={geo.liner} position={[0, 0, -0.008]} rotation={[0, Math.PI, 0]}><meshPhysicalMaterial color="#3b3e44" roughness={0.6} sheen={1} sheenColor="#8a8d94" bumpMap={grain} bumpScale={0.3} /></mesh>
-          <mesh ref={sealM} position={[0, -H * 0.5, 0.045]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+          <mesh geometry={geo.flap} material={mats.frontAndFlap} castShadow receiveShadow />
+          <mesh geometry={geo.liner} material={mats.liner} position={[0, 0, -0.008]} rotation={[0, Math.PI, 0]} />
+          <mesh ref={sealM} material={mats.seal} position={[0, -H * 0.5, 0.045]} rotation={[Math.PI / 2, 0, 0]} castShadow>
             <cylinderGeometry args={[0.24, 0.27, 0.06, 40]} />
-            <meshPhysicalMaterial attach="material-0" color="#8a5d34" roughness={0.35} clearcoat={1} clearcoatRoughness={0.25} />
-            <meshPhysicalMaterial attach="material-1" map={seal} roughness={0.35} clearcoat={1} clearcoatRoughness={0.2} />
-            <meshPhysicalMaterial attach="material-2" color="#8a5d34" roughness={0.4} />
           </mesh>
         </group>
       </group>
@@ -275,7 +335,7 @@ export default function Invitation({ onReady, onOpened, onStartMusic, done }) {
 
   return (
     <div className={`inv ${done ? 'done' : ''}`}>
-      {fontsReady && webgl && (
+      {webgl && (
         <Canvas
           shadows
           dpr={compact ? [1, 1.5] : [1, 2]}
@@ -289,7 +349,7 @@ export default function Invitation({ onReady, onOpened, onStartMusic, done }) {
           }}
           aria-hidden
         >
-          <Scene go={go} onDone={onOpened} onOpen={open} onFirstFrame={notifyReady} reduce={reduce} compact={compact} />
+          <Scene go={go} fontsReady={fontsReady} onDone={onOpened} onOpen={open} onFirstFrame={notifyReady} reduce={reduce} compact={compact} />
         </Canvas>
       )}
       {fontsReady && !webgl && (
@@ -301,7 +361,7 @@ export default function Invitation({ onReady, onOpened, onStartMusic, done }) {
           </div>
         </div>
       )}
-      {fontsReady && !go && (
+      {!go && (
         <div className="inv-ui">
           <p>You are invited</p>
           <button className="btn" onClick={open}>Open the invitation</button>
