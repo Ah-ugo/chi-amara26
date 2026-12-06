@@ -1,5 +1,6 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Routes, Route } from 'react-router-dom';
+import CaLoader from './CaLoader.jsx';
 const Invitation = lazy(() => import('./Invitation.jsx'));
 import Home from './Home.jsx';
 const Camera = lazy(() => import('./Camera.jsx'));
@@ -28,21 +29,32 @@ export default function App() {
   const audio = useRef(null);
   const [opened, setOpened] = useState(sessionStorage.getItem('inv') === '1');
   const [gone, setGone] = useState(opened);
-  const done = () => { sessionStorage.setItem('inv', '1'); setOpened(true); };
+  const [invReady, setInvReady] = useState(opened);
+  const done = useCallback(() => { sessionStorage.setItem('inv', '1'); setOpened(true); }, []);
+  const handleInvReady = useCallback(() => setInvReady(true), []);
+  const handleOpened = useCallback(() => { done(); setTimeout(() => setGone(true), 1100); }, [done]);
+  const handleStartMusic = useCallback(() => audio.current?.play().catch(() => {}), []);
   return (
     <>
       {/* One audio element lives above the router so music never restarts on navigation */}
       <audio ref={audio} src="/music/wedding-song.mp3" loop preload="none" />
-      <Suspense fallback={null}><Routes>
-        <Route path="/camera/:code" element={<Camera />} />
-        <Route path="/live" element={<Live />} />
-        <Route path="/admin" element={<Admin />} />
+      <Routes>
+        <Route path="/camera/:code" element={<Suspense fallback={null}><Camera /></Suspense>} />
+        <Route path="/live" element={<Suspense fallback={null}><Live /></Suspense>} />
+        <Route path="/admin" element={<Suspense fallback={null}><Admin /></Suspense>} />
         <Route path="*" element={<>
-          {!gone && <Invitation done={opened} onOpened={() => { done(); setTimeout(() => setGone(true), 1100); }} onStartMusic={() => audio.current.play().catch(() => {})} />}
-          <Home visible={opened} />
+          {!gone && (
+            <>
+              <Suspense fallback={null}>
+                <Invitation done={opened} onReady={handleInvReady} onOpened={handleOpened} onStartMusic={handleStartMusic} />
+              </Suspense>
+              {!opened && <CaLoader ready={invReady} />}
+            </>
+          )}
+          <Home visible={opened} preloadVideo={invReady || opened} />
           {opened && <Music audio={audio} />}
         </>} />
-      </Routes></Suspense>
+      </Routes>
     </>
   );
 }

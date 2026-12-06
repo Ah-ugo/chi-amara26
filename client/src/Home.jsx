@@ -118,12 +118,18 @@ function Qr() {
   return (<div className="qr"><img src={src} alt="Scan to open your disposable camera" /><p className="qr-cap">Scan to open your disposable camera</p></div>);
 }
 
-export default function Home({ visible }) {
+export default function Home({ visible, preloadVideo = true }) {
   const [lb, setLb] = useState(null), hero = useRef(), vids = useRef([]);
   const past = Date.now() > WEDDING.getTime() + 864e5;
   const { scrollYProgress } = useScroll({ target: hero, offset: ['start start', 'end start'] });
   const my = useTransform(scrollYProgress, [0, 1], ['0%', '16%']), ty = useTransform(scrollYProgress, [0, 1], ['0%', '-30%']), to = useTransform(scrollYProgress, [0, 0.7], [1, 0]);
-  useEffect(() => { if (matchMedia('(prefers-reduced-motion: reduce)').matches) vids.current.forEach((v) => v?.pause()); }, []);
+  useEffect(() => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      vids.current.forEach((v) => v?.pause());
+      return;
+    }
+    if (preloadVideo) vids.current.forEach((v) => v?.play().catch(() => {}));
+  }, [preloadVideo]);
   const line = (t, d) => <span className="ln"><motion.span initial={{ y: '110%' }} animate={{ y: visible ? 0 : '110%' }} transition={{ duration: 1.2, ease, delay: d }}>{t}</motion.span></span>;
   const fade = (d) => ({ initial: { opacity: 0, y: 24 }, animate: { opacity: visible ? 1 : 0, y: visible ? 0 : 24 }, transition: { duration: 1, ease, delay: d } });
   return (
@@ -131,7 +137,7 @@ export default function Home({ visible }) {
       <Header show={visible} />
       <header className="hero" ref={hero}>
         <motion.div className="hero-media" style={{ y: my }}>
-          {['bg', 'fg'].map((c, i) => <video key={c} ref={(e) => (vids.current[i] = e)} className={c} src="/video/hero.mp4" poster="/video/poster.jpg" autoPlay muted loop playsInline preload="auto" aria-hidden />)}
+          {['bg', 'fg'].map((c, i) => <video key={c} ref={(e) => (vids.current[i] = e)} className={c} src="/video/hero.mp4" poster="/video/poster.jpg" autoPlay={preloadVideo} muted loop playsInline preload={preloadVideo ? 'auto' : 'none'} aria-hidden />)}
         </motion.div>
         <motion.div className="hero-in" style={{ y: ty, opacity: to }}>
           <motion.p className="brand" {...fade(0.5)}>CHI-AMARA26</motion.p>
