@@ -1,0 +1,1 @@
+{"name":"chi-amara26","private":true,"scripts":{"install:all":"npm i --prefix server && npm i --prefix client","dev:server":"npm run dev --prefix server","dev:client":"npm run dev --prefix client","build":"npm run build --prefix client","start":"node server/index.js","seed:photos":"node server/scripts/seed-photos.js"}}

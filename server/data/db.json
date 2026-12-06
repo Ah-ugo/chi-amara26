@@ -1,0 +1,14 @@
+{
+  "guests": [
+    {
+      "id": "7e3370ef02f6",
+      "name": "Guest",
+      "code": "jKRh17IHS1nH",
+      "limit": 24,
+      "count": 0,
+      "createdAt": 1796523441318
+    }
+  ],
+  "rsvps": [],
+  "photos": []
+}
