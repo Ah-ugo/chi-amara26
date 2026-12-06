@@ -78,7 +78,7 @@ const ext = (s, depth) => new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: tr
 const poly = (pts) => { const s = new THREE.Shape(); pts.forEach(([a, b], i) => (i ? s.lineTo(a, b) : s.moveTo(a, b))); s.closePath(); return s; };
 
 function Scene({ go, onDone, onOpen, onFirstFrame, reduce, compact }) {
-  const { viewport, size } = useThree();
+  const { viewport, size, camera } = useThree();
   const grain = useMemo(grainTex, []);
   const face = useMemo(cardTex, []);
   const seal = useMemo(sealTex, []);
@@ -92,7 +92,36 @@ function Scene({ go, onDone, onOpen, onFirstFrame, reduce, compact }) {
     };
   }, []);
   const S = useRef({ k: 1, flap: 0, lift: 0, rise: 0, fly: 0, seal: 1 });
-  const g = useRef(), flap = useRef(), card = useRef(), sealM = useRef(), signaled = useRef(false);
+  const g = useRef(), frontMesh = useRef(), flap = useRef(), card = useRef(), sealM = useRef();
+  const signaled = useRef(false), renderFrames = useRef(0);
+  const proj = useMemo(() => new THREE.Vector3(), []);
+
+  useEffect(() => {
+    const m = sealM.current;
+    if (!m) return;
+    m.onAfterRender = (renderer) => {
+      if (signaled.current) return;
+      renderFrames.current += 1;
+      if (renderFrames.current < 2 || !frontMesh.current) return;
+
+      const ctx = renderer.getContext();
+      const w = ctx.drawingBufferWidth;
+      const h = ctx.drawingBufferHeight;
+      if (w > 0 && h > 0) {
+        proj.setFromMatrixPosition(frontMesh.current.matrixWorld).project(camera);
+        const pxX = Math.min(w - 1, Math.max(0, Math.round((proj.x * 0.5 + 0.5) * w)));
+        const pxY = Math.min(h - 1, Math.max(0, Math.round((proj.y * 0.5 + 0.5) * h)));
+        const px = new Uint8Array(4);
+        ctx.readPixels(pxX, pxY, 1, 1, ctx.RGBA, ctx.UNSIGNED_BYTE, px);
+        if (px[3] === 0) return;
+      }
+
+      signaled.current = true;
+      m.onAfterRender = null;
+      requestAnimationFrame(() => requestAnimationFrame(() => onFirstFrame?.()));
+    };
+    return () => { m.onAfterRender = null; };
+  }, [camera, onFirstFrame, proj]);
 
   useEffect(() => {
     if (!go) return;
@@ -111,10 +140,6 @@ function Scene({ go, onDone, onOpen, onFirstFrame, reduce, compact }) {
   }, [go, reduce, onDone]);
 
   useFrame((st) => {
-    if (!signaled.current) {
-      signaled.current = true;
-      requestAnimationFrame(() => requestAnimationFrame(() => onFirstFrame?.()));
-    }
     const s = S.current, t = st.clock.elapsedTime, k = s.k;
     const isShort = size.height < 520;
     const isNarrow = size.width < 640;
@@ -164,7 +189,7 @@ function Scene({ go, onDone, onOpen, onFirstFrame, reduce, compact }) {
           <meshPhysicalMaterial attach="material-4" map={face} roughness={0.8} sheen={0.6} sheenColor="#fff" bumpMap={grain} bumpScale={0.25} />
           <meshStandardMaterial attach="material-5" color="#f3ebdf" roughness={0.9} />
         </mesh>
-        <mesh geometry={geo.front} castShadow receiveShadow position={[0, 0, 0.05]}><meshPhysicalMaterial color="#ecd2b6" {...paper} /></mesh>
+        <mesh ref={frontMesh} geometry={geo.front} castShadow receiveShadow position={[0, 0, 0.05]}><meshPhysicalMaterial color="#ecd2b6" {...paper} /></mesh>
         <group ref={flap} position={[0, H / 2, 0.078]}>
           <mesh geometry={geo.flap} castShadow receiveShadow><meshPhysicalMaterial color="#ecd2b6" {...paper} /></mesh>
           <mesh geometry={geo.liner} position={[0, 0, -0.008]} rotation={[0, Math.PI, 0]}><meshPhysicalMaterial color="#3b3e44" roughness={0.6} sheen={1} sheenColor="#8a8d94" bumpMap={grain} bumpScale={0.3} /></mesh>
@@ -232,7 +257,7 @@ export default function Invitation({ onReady, onOpened, onStartMusic, done }) {
       notifyReady();
       return;
     }
-    const fallback = setTimeout(notifyReady, 3500);
+    const fallback = setTimeout(notifyReady, 12000);
     return () => clearTimeout(fallback);
   }, [fontsReady, webgl, notifyReady]);
 
