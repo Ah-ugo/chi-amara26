@@ -136,10 +136,14 @@ export default function Invitation({ onOpened, onStartMusic, done }) {
   const webgl = useMemo(() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; } }, []);
   useEffect(() => {
     const t1 = setTimeout(() => setReady(true), 700);
-    const t2 = setTimeout(() => setShowLoader(false), 1500);
     document.fonts.load(`italic 80px ${FONT}`).then(() => { clearTimeout(t1); setReady(true); });
-    return () => { clearTimeout(t1); clearTimeout(t2); };
+    return () => clearTimeout(t1);
   }, []);
+  useEffect(() => {
+    if (!ready) return;
+    const t = setTimeout(() => setShowLoader(false), 1500);
+    return () => clearTimeout(t);
+  }, [ready]);
   const open = () => { if (go) return; setGo(true); onStartMusic?.(); if (!webgl) onOpened(); };
   useEffect(() => { window.addEventListener('inv-open', open); return () => window.removeEventListener('inv-open', open); });
   return (
