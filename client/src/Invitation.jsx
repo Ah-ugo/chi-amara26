@@ -129,21 +129,23 @@ function Loader() {
 
 export default function Invitation({ onOpened, onStartMusic, done }) {
   const [ready, setReady] = useState(false), [go, setGo] = useState(false);
+  const [showLoader, setShowLoader] = useState(true);
   const reduce = useMemo(() => matchMedia('(prefers-reduced-motion: reduce)').matches, []);
   const mobile = useMemo(() => matchMedia('(max-width: 640px)').matches, []);
   const CAM_Z = mobile ? 5.2 : 7;
   const webgl = useMemo(() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; } }, []);
   useEffect(() => {
-    const t = setTimeout(() => setReady(true), 600);
-    document.fonts.load(`italic 80px ${FONT}`).then(() => { clearTimeout(t); setReady(true); });
-    return () => clearTimeout(t);
+    const t1 = setTimeout(() => setReady(true), 700);
+    const t2 = setTimeout(() => setShowLoader(false), 1500);
+    document.fonts.load(`italic 80px ${FONT}`).then(() => { clearTimeout(t1); setReady(true); });
+    return () => { clearTimeout(t1); clearTimeout(t2); };
   }, []);
   const open = () => { if (go) return; setGo(true); onStartMusic?.(); if (!webgl) onOpened(); };
   useEffect(() => { window.addEventListener('inv-open', open); return () => window.removeEventListener('inv-open', open); });
   return (
     <div className={`inv ${done ? 'done' : ''}`}>
-      {!ready && <Loader />}
-      {ready && webgl && (
+      {showLoader && <Loader />}
+      {!showLoader && ready && webgl && (
         <Canvas shadows dpr={[1, 2]} camera={{ position: [0, 0.2, CAM_Z], fov: 35 }} gl={{ antialias: true, alpha: true }} aria-hidden>
           <Scene go={go} onDone={onOpened} reduce={reduce} mobile={mobile} />
         </Canvas>
