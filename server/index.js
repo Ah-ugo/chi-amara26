@@ -16,21 +16,31 @@ const PUBLIC_URL = E.PUBLIC_URL || 'http://localhost:5173';
 const LIMIT = +E.DEFAULT_PHOTO_LIMIT || 24;
 if (E.CLOUDINARY_CLOUD_NAME) cloudinary.config({ cloud_name: E.CLOUDINARY_CLOUD_NAME, api_key: E.CLOUDINARY_API_KEY, api_secret: E.CLOUDINARY_API_SECRET, secure: true });
 
-const client = new MongoClient(E.MONGO_URL || 'mongodb://localhost:27017');
+const client = new MongoClient(E.MONGO_URL || 'mongodb://localhost:27017', { serverSelectionTimeoutMS: 8000 });
 const dbName = E.MONGO_DB || 'chi-amara26';
-let db;
+let db, dbPromise;
 const id = () => crypto.randomBytes(6).toString('hex');
 
-async function connect() {
-  await client.connect();
-  db = client.db(dbName);
-  const count = await db.collection('guests').countDocuments();
-  if (count === 0) {
-    const dg = { id: id(), name: 'Guest', code: crypto.randomBytes(9).toString('base64url'), limit: +LIMIT, count: 0, createdAt: Date.now() };
-    await db.collection('guests').insertOne(dg);
+async function getDb() {
+  if (db) return db;
+  if (!dbPromise) {
+    dbPromise = (async () => {
+      await client.connect();
+      const database = client.db(dbName);
+      const count = await database.collection('guests').countDocuments();
+      if (count === 0) {
+        const dg = { id: id(), name: 'Guest', code: crypto.randomBytes(9).toString('base64url'), limit: +LIMIT, count: 0, createdAt: Date.now() };
+        await database.collection('guests').insertOne(dg);
+      }
+      db = database;
+      return database;
+    })().catch((err) => {
+      dbPromise = null;
+      throw err;
+    });
   }
+  return dbPromise;
 }
-connect().catch(console.error);
 
 const TOKEN = crypto.createHmac('sha256', E.TOKEN_SECRET || 'dev-secret').update(E.ADMIN_PASSWORD || 'change-me').digest('hex');
 const isAdmin = (req) => req.get('x-admin-token') === TOKEN;
@@ -46,6 +56,17 @@ const shape = (p) => ({ id: p.id, source: p.source, mode: p.mode, guest: p.guest
 
 const app = express();
 app.use(cors(), express.json());
+app.use('/api', async (_, res, next) => {
+  try {
+    await getDb();
+    next();
+  } catch (e) {
+    console.error('Database connection failed:', e);
+    res.status(500).json({ error: 'Database connection failed' });
+  }
+});
+
+app.get('/api/health', (_, res) => res.json({ ok: true }));
 
 app.post('/api/admin/login', (req, res) => (req.body.password === (E.ADMIN_PASSWORD || 'change-me') ? res.json({ token: TOKEN }) : res.status(401).json({ error: 'Wrong password' })));
 
@@ -153,7 +174,18 @@ app.delete('/api/admin/rsvps/:id', admin, async (req, res) => {
   await db.collection('rsvps').deleteOne({ id: req.params.id }); res.json({ ok: true });
 });
 
-// ---- serve built client
+// ---- serve built client (when co-hosted) or backend status
 const dist = path.join(__dirname, '..', 'client', 'dist');
-if (fs.existsSync(dist)) { app.use(express.static(dist)); app.get('*', (_, res) => res.sendFile(path.join(dist, 'index.html'))); }
-app.listen(E.PORT || 4000, () => console.log('CHI-AMARA26 server on', E.PORT || 4000));
+if (fs.existsSync(dist)) {
+  app.use(express.static(dist));
+  app.get('*', (_, res) => res.sendFile(path.join(dist, 'index.html')));
+} else {
+  app.get('/', (_, res) => res.json({ ok: true, service: 'chi-amara26-server' }));
+}
+
+if (!E.VERCEL) {
+  getDb().catch(console.error);
+  app.listen(E.PORT || 4000, () => console.log('CHI-AMARA26 server on', E.PORT || 4000));
+}
+
+export default app;

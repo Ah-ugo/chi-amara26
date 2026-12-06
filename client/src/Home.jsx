@@ -110,7 +110,7 @@ function Qr() {
   const [src, setSrc] = useState(null), [err, setErr] = useState('');
   useEffect(() => {
     let dead = false;
-    fetch('/api/qr').then(async (r) => { if (!r.ok) throw new Error('QR unavailable'); const j = await r.json(); if (!dead) setSrc(j.dataUrl); }).catch((e) => { if (!dead) setErr(e.message); });
+    api('/qr').then((j) => { if (!dead) setSrc(j.dataUrl); }).catch((e) => { if (!dead) setErr(e.message || 'QR unavailable'); });
     return () => { dead = true; };
   }, []);
   if (err) return <p className="note">Your camera code isn’t available right now.</p>;
