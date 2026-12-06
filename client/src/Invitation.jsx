@@ -5,7 +5,6 @@ import { Environment, Lightformer, Sparkles } from '@react-three/drei';
 import { animate } from 'framer-motion';
 import { WEDDING } from './data.js';
 
-const W = mobile ? 2.6 : 3.4, H = mobile ? 1.75 : 2.3, CW = mobile ? 2.3 : 3.0, CH = mobile ? 1.55 : 2.0, CAM_Z = mobile ? 5.2 : 7;
 const FONT = '"Cormorant Garamond", Georgia, serif';
 
 /* ---------- procedural paper materials (no network, no stock art) ---------- */
@@ -40,6 +39,7 @@ const poly = (pts) => { const s = new THREE.Shape(); pts.forEach(([a, b], i) => 
 
 function Scene({ go, onDone, reduce, mobile }) {
   const { viewport } = useThree();
+  const W = mobile ? 2.6 : 3.4, H = mobile ? 1.75 : 2.3, CW = mobile ? 2.3 : 3.0, CH = mobile ? 1.55 : 2.0, CAM_Z = mobile ? 5.2 : 7;
   const grain = useMemo(grainTex, []), face = useMemo(cardTex, []), seal = useMemo(sealTex, []);
   const geo = useMemo(() => {
     const flapShape = poly([[-W / 2, 0], [W / 2, 0], [0, -H * 0.6]]);
@@ -131,6 +131,7 @@ export default function Invitation({ onOpened, onStartMusic, done }) {
   const [ready, setReady] = useState(false), [go, setGo] = useState(false);
   const reduce = useMemo(() => matchMedia('(prefers-reduced-motion: reduce)').matches, []);
   const mobile = useMemo(() => matchMedia('(max-width: 640px)').matches, []);
+  const CAM_Z = mobile ? 5.2 : 7;
   const webgl = useMemo(() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; } }, []);
   useEffect(() => {
     const t = setTimeout(() => setReady(true), 600);
