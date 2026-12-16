@@ -14,7 +14,7 @@ Wedding site for Chinedu & Amarachi. Client (React + Vite) + Express server + Mo
 3. Framework preset: Vite.
 4. Build command: `cd client && npm install && npm run build`
 5. Output directory: `client/dist`
-6. Add project env var `VITE_API_URL` = your deployed Express server URL (e.g. `https://api.yourdomain.com`).
+6. Add project env var `VITE_API_URL` = your deployed Express server URL (`https://chiamara-be.vercel.app`). The client code already defaults to this URL in production builds when the variable is unset.
 
 ## Deploy the Express server
 

@@ -1,4 +1,4 @@
-const B = import.meta.env.VITE_API_URL || '';
+const B = (import.meta.env.VITE_API_URL || (import.meta.env.PROD ? 'https://chiamara-be.vercel.app' : '')).replace(/\/$/, '');
 export const adminTok = () => sessionStorage.getItem('adm') || '';
 export async function api(p, { method = 'GET', body, admin = false, form = false } = {}) {
   const h = {};

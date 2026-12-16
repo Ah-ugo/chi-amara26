@@ -7,7 +7,7 @@ import { photo, ALL, WEDDING, TAGLINE, EVENTS, PALETTE, ATTIRE, NOTES, gcal, dow
 import { Countdown, Carousel, Lightbox } from './ui.jsx';
 
 const fdate = (d) => new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-const official = ALL.map((n) => ({ src: photo(n, 1800), thumb: photo(n, 700), caption: 'Chinedu & Amarachi' }));
+const official = ALL.map((n) => ({ src: photo(n, 1800), thumb: photo(n, 700), caption: 'Amarachi & Chinedu' }));
 
 const STORY = [
   { date: '25.10.2025', title: 'A birthday message that changed everything', img: 6, text: `Precious was part of the ushering team in church; I served in Media. I admired her quietly from a distance, careful never to cross a line in God’s house. Then came my birthday, 25th October 2025. The church administrator shared my picture in our WhatsApp group. Precious saw it and sent me a direct message: “Happy Birthday, Sir.” I was surprised — but deep down, I was happy she did. What seemed like an ordinary greeting to her meant far more to me than she probably realised. And just like that, our conversation began.` },
@@ -56,6 +56,7 @@ function Rsvp() {
   };
   return (
     <form className="form" onSubmit={submit}>
+      <p className="rsvp-contact">RSVP: <a href="tel:+2348066192759">08066192759</a></p>
       <label>Full name<input required value={f.name} onChange={(e) => set('name', e.target.value)} /></label>
       <div className="row"><label>Email<input type="email" value={f.email} onChange={(e) => set('email', e.target.value)} /></label><label>Phone<input type="tel" value={f.phone} onChange={(e) => set('phone', e.target.value)} /></label></div>
       <div className="seg" role="radiogroup" aria-label="Attendance">
@@ -115,7 +116,7 @@ function Qr() {
   }, []);
   if (err) return <p className="note">Your camera code isn’t available right now.</p>;
   if (!src) return <p className="note">Loading your camera code…</p>;
-  return (<div className="qr"><img src={src} alt="Scan to open your disposable camera" /><p className="qr-cap">Scan to open your disposable camera</p></div>);
+  return (<div className="qr"><img src={src} alt="Scan to open your disposable camera" /><p className="qr-cap">Scan to open your disposable camera</p><button className="btn sm" onClick={() => { const a = document.createElement('a'); a.href = src; a.download = 'camera-qr.png'; a.click(); }}>Download QR</button></div>);
 }
 
 export function Music({ audio }) {
@@ -166,7 +167,7 @@ export default function Home({ visible, preloadVideo = true }) {
         </motion.div>
         <motion.div className="hero-in" style={{ y: ty, opacity: to }}>
           <motion.p className="brand" {...fade(0.08)}>CHI-AMARA26</motion.p>
-          <h1>{line('Chinedu', 0.12)}<span className="amp">{line('&', 0.22)}</span>{line('Amarachi', 0.3)}</h1>
+          <h1>{line('Amarachi', 0.12)}<span className="amp">{line('&', 0.22)}</span>{line('Chinedu', 0.3)}</h1>
           <motion.p className="date" {...fade(0.45)}>26 December 2026</motion.p>
           <motion.p className="tag" {...fade(0.55)}>{TAGLINE}</motion.p>
           <motion.div {...fade(0.65)}><Countdown target={WEDDING.getTime()} /></motion.div>

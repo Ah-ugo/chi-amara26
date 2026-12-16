@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { api } from './api.js';
 import { Refresh2, Flash } from 'iconsax-react';
@@ -24,44 +24,68 @@ function film(src, mode) {
 }
 
 export default function Camera() {
-  const { code } = useParams(); const v = useRef(), track = useRef(null);
-  const [info, setInfo] = useState(null), [err, setErr] = useState(''), [mode, setMode] = useState('color'), [face, setFace] = useState('environment'), [flash, setFlash] = useState(false), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false), [ready, setReady] = useState(false), [started, setStarted] = useState(false), [torch, setTorch] = useState(false);
+  const { code } = useParams(); const v = useRef(), streamRef = useRef(null), track = useRef(null);
+  const [info, setInfo] = useState(null), [err, setErr] = useState(''), [mode, setMode] = useState('color'), [face, setFace] = useState('environment'), [flash, setFlash] = useState(false), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false), [ready, setReady] = useState(false), [started, setStarted] = useState(false), [torch, setTorch] = useState(false), [torchCap, setTorchCap] = useState(false), [switching, setSwitching] = useState(false);
 
   useEffect(() => { api('/camera/' + code).then(setInfo).catch((e) => setErr(e.message)); }, [code]);
 
-  useEffect(() => {
-    if (!info || started) return;
-    const s = document.createElement('div'); s.className = 'cam-start';
-    s.innerHTML = `<button class="btn">Start camera</button>`;
-    document.body.appendChild(s);
-    s.querySelector('button').onclick = async () => {
-      document.body.removeChild(s);
-      setStarted(true);
-      try {
-        if (!navigator.mediaDevices?.getUserMedia) throw new Error('This browser does not support camera access.');
-        const m = await navigator.mediaDevices.getUserMedia({ video: { facingMode: face, width: { ideal: 1920 } }, audio: false });
-        track.current = m.getVideoTracks()[0];
-        const caps = track.current.getCapabilities?.();
-        if (caps && 'torch' in caps) { await track.current.applyConstraints({ advanced: [{ torch: true }] }); setTorch(true); }
-        v.current.srcObject = m; v.current.play(); setReady(true);
-      } catch (e) { setErr(e.message || 'Camera access was denied or unavailable.'); }
-    };
-    return () => { if (document.body.contains(s)) document.body.removeChild(s); };
-  }, [info, started, face]);
+  const stopStream = useCallback(() => {
+    streamRef.current?.getTracks().forEach((t) => t.stop());
+    streamRef.current = null; track.current = null;
+    if (v.current) v.current.srcObject = null;
+  }, []);
+
+  // Open a camera for `nextFace`. Opens the NEW stream first and only stops
+  // the old one once the new one is live, so a failed flip keeps the current
+  // camera working. Returns true on success.
+  const openCamera = useCallback(async (nextFace) => {
+    if (!navigator.mediaDevices?.getUserMedia) throw new Error('This browser does not support camera access.');
+    const m = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: nextFace }, width: { ideal: 1920 } },
+      audio: false,
+    });
+    const t = m.getVideoTracks()[0];
+    stopStream();
+    streamRef.current = m; track.current = t;
+    if (v.current) { v.current.srcObject = m; v.current.play().catch(() => {}); }
+    setFace(nextFace); setReady(true); setTorch(false);
+    const caps = t.getCapabilities?.();
+    const hasTorch = !!(caps && 'torch' in caps);
+    setTorchCap(hasTorch);
+    if (hasTorch) {
+      try { await t.applyConstraints({ advanced: [{ torch: true }] }); setTorch(true); }
+      catch { setTorchCap(false); setTorch(false); } // torch failing must never kill the camera
+    }
+    return true;
+  }, [stopStream]);
+
+  const start = async () => {
+    setStarted(true);
+    try { await openCamera(face); }
+    catch (e) { setStarted(false); setErr(e.message || 'Camera access was denied or unavailable.'); }
+  };
+
+  const flip = async () => {
+    if (switching || !ready) return;
+    const next = face === 'user' ? 'environment' : 'user';
+    setSwitching(true); setMsg('');
+    try { await openCamera(next); }
+    catch { setMsg('Could not switch camera.'); } // old stream is still live
+    setSwitching(false);
+  };
 
   const toggleTorch = async () => {
     if (!track.current) return;
     try {
       await track.current.applyConstraints({ advanced: [{ torch: !torch }] });
       setTorch(!torch);
-    } catch (e) { setErr('Torch not supported on this device.'); }
+    } catch { setMsg('Torch not supported on this device.'); }
   };
 
-  const stop = () => { track.current?.stop(); track.current = null; setReady(false); setStarted(false); v.current.srcObject = null; };
-  useEffect(() => () => stop(), []);
+  useEffect(() => () => stopStream(), [stopStream]);
 
   const shoot = async () => {
-    if (busy || !ready || !info.remaining) return; setBusy(true); setFlash(true); setTimeout(() => setFlash(false), 150);
+    if (busy || switching || !ready || !info.remaining) return; setBusy(true); setFlash(true); setTimeout(() => setFlash(false), 150);
     try {
       const el = v.current; if (!el.videoWidth || !el.videoHeight) throw new Error('Camera not ready yet.');
       const w = Math.min(el.videoWidth, 1600), h = Math.round((w * el.videoHeight) / el.videoWidth);
@@ -78,17 +102,19 @@ export default function Camera() {
   if (err) return <div className="cam-err"><p>{err}</p></div>;
   if (!info) return <div className="cam-err"><p>Loading your camera…</p></div>;
   return (
-    <div className={`cam ${mode}`}>
+    <div className={`cam ${mode} face-${face}`}>
       <video ref={v} autoPlay playsInline muted />
       {flash && <div className="flash" />}
       <header><span>CHI-AMARA26 · {info.name}</span><b aria-label={`${info.remaining} shots left`}>{info.remaining}</b></header>
       {msg && <p className="cam-msg" role="status">{msg}</p>}
-      {!ready && <div className="cam-msg">Tap “Start camera” to open your device camera.</div>}
+      {!started && <div className="cam-start"><button className="btn" onClick={start}>Start camera</button></div>}
+      {started && !ready && !switching && <div className="cam-msg">Opening your camera…</div>}
+      {switching && <div className="cam-msg">Switching camera…</div>}
       <footer>
         <div className="seg"><button className={mode === 'color' ? 'on' : ''} onClick={() => setMode('color')}>Colour</button><button className={mode === 'mono' ? 'on' : ''} onClick={() => setMode('mono')}>Mono</button></div>
-        {ready && torch && <button className="flip" onClick={toggleTorch} aria-label={torch ? 'Turn torch off' : 'Turn torch on'}><Flash size={30} variant={torch ? 'Bold' : 'Linear'} /></button>}
-        {ready && <button className="flip" onClick={() => setFace(face === 'user' ? 'environment' : 'user')} aria-label="Flip camera"><Refresh2 size={30} /></button>}
-        <button className="shutter" onClick={shoot} disabled={busy || !ready || !info.remaining} aria-label="Take photo">{info.remaining ? '' : 'Full'}</button>
+        {ready && torchCap && <button className="flip" onClick={toggleTorch} aria-label={torch ? 'Turn torch off' : 'Turn torch on'}><Flash size={30} variant={torch ? 'Bold' : 'Linear'} /></button>}
+        {ready && <button className="flip" onClick={flip} disabled={switching} aria-label={face === 'user' ? 'Switch to rear camera' : 'Switch to selfie camera'}><Refresh2 size={30} /></button>}
+        <button className="shutter" onClick={shoot} disabled={busy || switching || !ready || !info.remaining} aria-label="Take photo">{info.remaining ? '' : 'Full'}</button>
       </footer>
     </div>
   );

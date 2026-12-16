@@ -43,7 +43,7 @@ footer{padding:3rem 1rem;text-align:center;font:italic 1.2rem var(--serif);color
 @keyframes eq{to{height:14px}}
 
 /* camera */
-.cam{position:fixed;inset:0;background:#000;color:#fff;font-family:var(--sans)}.cam video{width:100%;height:100%;object-fit:cover}.cam.mono video{filter:grayscale(1) contrast(1.2)}.cam.color video{filter:saturate(1.15) sepia(.12)}
+.cam{position:fixed;inset:0;background:#000;color:#fff;font-family:var(--sans)}.cam video{width:100%;height:100%;object-fit:cover}.cam.face-user video{transform:scaleX(-1)}.cam.mono video{filter:grayscale(1) contrast(1.2)}.cam.color video{filter:saturate(1.15) sepia(.12)}.cam.face-user.mono video,.cam.face-user.color video{transform:scaleX(-1)}
 .cam header{position:absolute;top:0;left:0;right:0;padding:1rem;display:flex;justify-content:space-between;background:linear-gradient(#000a,transparent)}.cam header b{font:700 1.4rem monospace;color:#ff9a2e}
 .cam footer{position:absolute;bottom:0;left:0;right:0;padding:1.4rem 1rem 2rem;display:flex;justify-content:space-around;align-items:center;background:linear-gradient(transparent,#000b);color:#fff}
 .cam .seg button{color:#fff;border-color:#fff;padding:.5rem .9rem}.cam .seg .on{background:#fff;color:#000}

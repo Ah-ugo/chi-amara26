@@ -1,12 +1,12 @@
 const CLOUD = import.meta.env.VITE_CLOUDINARY_CLOUD;
 export const photo = (n, w = 1400) => { const id = 'p' + String(n).padStart(2, '0'); return CLOUD ? `https://res.cloudinary.com/${CLOUD}/image/upload/f_auto,q_auto,w_${w}/chiamara26/${id}` : `/photos/${id}.jpg`; };
-export const ALL = Array.from({ length: 15 }, (_, i) => i + 1);
+export const ALL = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
 export const WEDDING = new Date('2026-12-26T10:00:00+01:00');
-export const TAGLINE = 'Two hearts. One journey. One beautiful forever.';
+export const TAGLINE = 'Two hearts, one journey, forever!';
 // ▼ Replace the TBA values with the real venue details; the site updates everywhere.
 export const EVENTS = [
-  { id: 'ceremony', name: 'Wedding Ceremony', date: '2026-12-26', start: '10:00', end: '12:30', venue: 'Ceremony venue', address: 'Umuahia, Abia State', desc: 'The exchange of vows. Please be seated by 09:30.' },
-  { id: 'reception', name: 'Wedding Reception', date: '2026-12-26', start: '14:00', end: '20:00', venue: 'Reception venue', address: 'Umuahia, Abia State', desc: 'Food, music, dancing, and the live photo wall.' },
+  { id: 'ceremony', name: 'Wedding Ceremony', date: '2026-12-26', start: '11:00', end: '13:30', venue: 'Dominion City', address: 'Aba Road, UBA Building, Upstairs, Umuahia, Abia State', desc: 'The exchange of vows. Please be seated by 10:30.' },
+  { id: 'reception', name: 'Wedding Reception', date: '2026-12-26', start: '14:00', end: '20:00', venue: 'Dominion City', address: 'Aba Road, UBA Building, Upstairs, Umuahia, Abia State', desc: 'Food, music, dancing, and the live photo wall.' },
 ];
 export const PALETTE = [['Charcoal', '#3b3e44'], ['Studio peach', '#e8b992'], ['Ivory', '#f6efe6'], ['Brass', '#b8895a']];
 export const ATTIRE = { women: 'Floor-length or midi dresses and gele or aso-oke in the palette. Your choice of heels; the venue has a lawn.', men: 'Suits, kaftans or agbada in charcoal, black or ivory. A touch of peach in a tie or pocket square is welcome.' };

@@ -4,7 +4,7 @@ import { api } from './api.js';
 function GuestRow({ g, reload }) {
   const [qr, setQr] = useState(null);
   useEffect(() => { api(`/admin/guests/${g.id}/qr`, { admin: true }).then(setQr); }, [g.id]);
-  return <tr><td>{g.name}</td><td>{g.count}/{g.limit}</td><td>{qr && <a href={qr.dataUrl} download={`qr-${g.name}.png`}><img src={qr.dataUrl} width="80" alt={`QR for ${g.name}`} /></a>}</td>
+  return <tr><td>{g.name}</td><td>{g.count}/{g.limit}</td><td>{qr && <> <a href={qr.dataUrl} download={`qr-${g.name}.png`}><img src={qr.dataUrl} width="80" alt={`QR for ${g.name}`} /></a> <button className="btn sm" onClick={() => { const a = document.createElement('a'); a.href = qr.dataUrl; a.download = `qr-${g.name}.png`; a.click(); }}>Download</button> </>}</td>
     <td><button onClick={async () => { await api(`/admin/guests/${g.id}`, { method: 'PATCH', admin: true, body: { count: 0 } }); reload(); }}>Reset roll</button> <button onClick={async () => { if (confirm('Delete guest?')) { await api(`/admin/guests/${g.id}`, { method: 'DELETE', admin: true }); reload(); } }}>Delete</button></td></tr>;
 }
 
