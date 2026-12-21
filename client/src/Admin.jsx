@@ -10,8 +10,8 @@ function GuestRow({ g, reload }) {
 
 export default function Admin() {
   const [ok, setOk] = useState(!!sessionStorage.getItem('adm')), [pw, setPw] = useState(''), [tab, setTab] = useState('rsvps');
-  const [rsvps, setR] = useState([]), [guests, setG] = useState([]), [photos, setP] = useState([]), [q, setQ] = useState(''), [flt, setF] = useState('all'), [pf, setPf] = useState('pending'), [gn, setGn] = useState(''), [gl, setGl] = useState('');
-  const loadAll = () => Promise.all([api('/admin/rsvps', { admin: true }).then(setR), api('/admin/guests', { admin: true }).then(setG), api('/admin/photos', { admin: true }).then(setP)]).catch(() => { sessionStorage.removeItem('adm'); setOk(false); });
+  const [rsvps, setR] = useState([]), [guests, setG] = useState([]), [photos, setP] = useState([]), [wishes, setW] = useState([]), [q, setQ] = useState(''), [flt, setF] = useState('all'), [pf, setPf] = useState('pending'), [gn, setGn] = useState(''), [gl, setGl] = useState('');
+  const loadAll = () => Promise.all([api('/admin/rsvps', { admin: true }).then(setR), api('/admin/guests', { admin: true }).then(setG), api('/admin/photos', { admin: true }).then(setP), api('/admin/wishes', { admin: true }).then(setW)]).catch(() => { sessionStorage.removeItem('adm'); setOk(false); });
   useEffect(() => { if (ok) loadAll(); }, [ok]);
   const login = async (e) => { e.preventDefault(); try { const r = await api('/admin/login', { method: 'POST', body: { password: pw } }); sessionStorage.setItem('adm', r.token); setOk(true); } catch { alert('Wrong password'); } };
   if (!ok) return <form className="form adm-login" onSubmit={login}><h2>Admin</h2><input type="password" value={pw} onChange={(e) => setPw(e.target.value)} placeholder="Password" /><button className="btn">Sign in</button></form>;
@@ -21,7 +21,7 @@ export default function Admin() {
   const act = async (p, status) => { await api(`/admin/photos/${p.id}`, { method: 'PATCH', admin: true, body: { status } }); loadAll(); };
   return (
     <div className="adm">
-      <nav>{['rsvps', 'guests', 'photos'].map((t) => <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{t}{t === 'photos' && photos.some((p) => p.status === 'pending') ? ' •' : ''}</button>)}<a href="/live" target="_blank">Live wall</a><button onClick={() => { sessionStorage.removeItem('adm'); setOk(false); }}>Sign out</button></nav>
+      <nav>{['rsvps', 'guests', 'photos', 'wishes'].map((t) => <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{t}</button>)}<a href="/live" target="_blank">Live wall</a><button onClick={() => { sessionStorage.removeItem('adm'); setOk(false); }}>Sign out</button></nav>
       {tab === 'rsvps' && <>
         <p><b>{yes.length}</b> accepted · <b>{rsvps.length - yes.length}</b> declined · <b>{expected}</b> expected attendees</p>
         <div className="row"><input placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} /><select value={flt} onChange={(e) => setF(e.target.value)}><option value="all">All</option><option value="yes">Accepted</option><option value="no">Declined</option></select></div>
@@ -32,6 +32,7 @@ export default function Admin() {
       {tab === 'photos' && <>
         <div className="row"><select value={pf} onChange={(e) => setPf(e.target.value)}><option value="pending">Pending</option><option value="approved">Approved</option><option value="all">All</option></select>{pf === 'pending' && ph.length > 0 && <button className="btn" onClick={async () => { for (const p of ph) await api(`/admin/photos/${p.id}`, { method: 'PATCH', admin: true, body: { status: 'approved' } }); loadAll(); }}>Approve all ({ph.length})</button>}</div>
         <div className="pgrid">{ph.map((p) => <figure key={p.id}><img src={p.thumb} alt="" /><figcaption>{p.guest} · {p.source}{p.mode ? ` · ${p.mode}` : ''}<br />{p.status !== 'approved' && <button onClick={() => act(p, 'approved')}>Approve</button>} {p.status === 'approved' && <button onClick={() => act(p, 'pending')}>Hide</button>} <button onClick={async () => { if (confirm('Remove permanently?')) { await api(`/admin/photos/${p.id}`, { method: 'DELETE', admin: true }); loadAll(); } }}>Remove</button></figcaption></figure>)}</div></>}
+      {tab === 'wishes' && <div className="scroll"><table><thead><tr><th>Name</th><th>Wish</th><th>Date</th><th /></tr></thead><tbody>{wishes.map((w) => <tr key={w.id}><td>{w.name}</td><td>{w.message}</td><td>{new Date(w.createdAt).toLocaleString()}</td><td><button onClick={async () => { if (confirm('Delete this wish?')) { await api(`/admin/wishes/${w.id}`, { method: 'DELETE', admin: true }); loadAll(); } }}>Delete</button></td></tr>)}</tbody></table>{wishes.length === 0 && <p>No wishes received yet.</p>}</div>}
     </div>
   );
 }

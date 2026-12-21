@@ -17,7 +17,7 @@ const STORY = [
 ];
 
 const ease = [0.22, 1, 0.36, 1];
-const NAV = [['story', 'Our story', Heart], ['schedule', 'The day', Calendar], ['attire', 'Attire', Gift], ['notes', 'Notes', Sms], ['venue', 'Venue', Location], ['rsvp', 'RSVP', Ticket], ['camera', 'Camera', CamIcon], ['memories', 'Album', GalIcon]];
+const NAV = [['story', 'Our story', Heart], ['schedule', 'The day', Calendar], ['attire', 'Attire', Gift], ['notes', 'Notes', Sms], ['venue', 'Venue', Location], ['wishes', 'Wishes', Sms], ['rsvp', 'RSVP', Ticket], ['camera', 'Camera', CamIcon], ['memories', 'Album', GalIcon]];
 function Reveal({ children, delay = 0, x = 0, y = 28, className }) {
   return <motion.div className={className} initial={{ opacity: 0, x, y }} whileInView={{ opacity: 1, x: 0, y: 0 }} viewport={{ once: true, amount: 0.05 }} transition={{ duration: 0.8, delay, ease }}>{children}</motion.div>;
 }
@@ -72,6 +72,34 @@ function Rsvp() {
       </>}
       <button className="btn" disabled={busy}><Send2 size={18} variant="Bold" />{busy ? ' Sending…' : ' Send my RSVP'}</button>
       <AnimatePresence>{msg && <motion.p className="note" role="status" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}>{msg}</motion.p>}</AnimatePresence>
+    </form>
+  );
+}
+
+function Wishes() {
+  const [name, setName] = useState(''), [message, setMessage] = useState(''), [status, setStatus] = useState(''), [busy, setBusy] = useState(false);
+  const submit = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    setStatus('');
+    try {
+      await api('/wishes', { method: 'POST', body: { name, message } });
+      setStatus(`Thank you for your wishes, ${name.trim()}!`);
+      setName('');
+      setMessage('');
+    } catch (er) {
+      setStatus(er.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <form className="form" onSubmit={submit}>
+      <p className="lead">Share a message or blessing for Amarachi and Chinedu.</p>
+      <label>Your name<input required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} /></label>
+      <label>Your wishes<textarea required maxLength={1000} rows={5} value={message} onChange={(e) => setMessage(e.target.value)} /></label>
+      <button className="btn" disabled={busy}><Send2 size={18} variant="Bold" />{busy ? ' Sending…' : ' Send your wishes'}</button>
+      <AnimatePresence>{status && <motion.p className="note" role="status" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}>{status}</motion.p>}</AnimatePresence>
     </form>
   );
 }
@@ -218,6 +246,8 @@ export default function Home({ visible, preloadVideo = true }) {
             <iframe title={`Map: ${e.name}`} loading="lazy" src={`https://maps.google.com/maps?q=${q}&output=embed`} />
             <a className="btn ghost" href={`https://www.google.com/maps/dir/?api=1&destination=${q}`} target="_blank" rel="noreferrer"><Location size={18} /> Get directions</a></Reveal>); })}
       </Section>
+
+      <Section id="wishes" title="Send your wishes"><Reveal><Wishes /></Reveal></Section>
 
       <Section id="rsvp" title="RSVP"><Reveal><Rsvp /></Reveal></Section>
 

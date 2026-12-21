@@ -174,6 +174,22 @@ app.delete('/api/admin/rsvps/:id', admin, async (req, res) => {
   await db.collection('rsvps').deleteOne({ id: req.params.id }); res.json({ ok: true });
 });
 
+// ---- guest wishes
+app.post('/api/wishes', async (req, res) => {
+  const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
+  const message = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
+  if (!name || !message) return res.status(400).json({ error: 'Name and wishes are required.' });
+  if (name.length > 80 || message.length > 1000) return res.status(400).json({ error: 'Name must be at most 80 characters and wishes at most 1,000 characters.' });
+  const wish = { id: id(), name, message, createdAt: Date.now() };
+  await db.collection('wishes').insertOne(wish);
+  res.json({ ok: true });
+});
+app.get('/api/admin/wishes', admin, async (_, res) => res.json(await db.collection('wishes').find().sort({ createdAt: -1 }).toArray()));
+app.delete('/api/admin/wishes/:id', admin, async (req, res) => {
+  await db.collection('wishes').deleteOne({ id: req.params.id });
+  res.json({ ok: true });
+});
+
 // ---- serve built client (when co-hosted) or backend status
 const dist = path.join(__dirname, '..', 'client', 'dist');
 if (fs.existsSync(dist)) {
