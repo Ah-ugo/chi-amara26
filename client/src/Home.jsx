@@ -77,30 +77,48 @@ function Rsvp() {
 }
 
 function Wishes() {
-  const [name, setName] = useState(''), [message, setMessage] = useState(''), [status, setStatus] = useState(''), [busy, setBusy] = useState(false);
+  const [name, setName] = useState(''), [message, setMessage] = useState(''), [status, setStatus] = useState(null), [busy, setBusy] = useState(false);
   const submit = async (e) => {
     e.preventDefault();
+    if (!name.trim() || !message.trim()) {
+      setStatus({ type: 'error', text: 'Please add your name and a wish before sending.' });
+      return;
+    }
     setBusy(true);
-    setStatus('');
+    setStatus(null);
     try {
-      await api('/wishes', { method: 'POST', body: { name, message } });
-      setStatus(`Thank you for your wishes, ${name.trim()}!`);
+      await api('/wishes', { method: 'POST', body: { name: name.trim(), message: message.trim() } });
+      setStatus({ type: 'success', text: `Thank you for your wishes, ${name.trim()}! Your message is safely with us.` });
       setName('');
       setMessage('');
     } catch (er) {
-      setStatus(er.message);
+      setStatus({ type: 'error', text: er.message });
     } finally {
       setBusy(false);
     }
   };
   return (
-    <form className="form" onSubmit={submit}>
-      <p className="lead">Share a message or blessing for Amarachi and Chinedu.</p>
-      <label>Your name<input required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} /></label>
-      <label>Your wishes<textarea required maxLength={1000} rows={5} value={message} onChange={(e) => setMessage(e.target.value)} /></label>
-      <button className="btn" disabled={busy}><Send2 size={18} variant="Bold" />{busy ? ' Sending…' : ' Send your wishes'}</button>
-      <AnimatePresence>{status && <motion.p className="note" role="status" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}>{status}</motion.p>}</AnimatePresence>
-    </form>
+    <div className="wishes-panel">
+      <aside className="wishes-intro">
+        <div className="wishes-heart" aria-hidden="true"><Heart size={24} variant="Bold" /></div>
+        <p className="wishes-kicker">A little note, a lifetime keepsake</p>
+        <h3>Your words make our day even more special.</h3>
+        <p>Send a blessing, a favourite memory, or simply a few words from the heart. We’ll treasure every message.</p>
+        <div className="wishes-signoff"><span>With love,</span><strong>Amarachi &amp; Chinedu</strong></div>
+        <p className="wishes-date">26 <i /> 12 <i /> 2026</p>
+        <p className="wishes-privacy">Only the couple can read your message.</p>
+      </aside>
+      <form className="form wishes-form" onSubmit={submit}>
+        <div className="wishes-form-head"><span>Leave a wish</span><p>We can’t wait to read it.</p></div>
+        <label htmlFor="wish-name">Your name</label>
+        <input id="wish-name" required maxLength={80} autoComplete="name" placeholder="How should we sign your note?" value={name} onChange={(e) => { setName(e.target.value); setStatus(null); }} />
+        <label htmlFor="wish-message">Your message</label>
+        <textarea id="wish-message" required maxLength={1000} rows={5} placeholder="Write a blessing, a memory, or a message for the two of us…" value={message} onChange={(e) => { setMessage(e.target.value); setStatus(null); }} aria-describedby="wish-count" />
+        <div className="wishes-count" id="wish-count">{message.length} <span>of 1,000 characters</span></div>
+        <button className="btn wishes-submit" disabled={busy}><Send2 size={18} variant="Bold" />{busy ? ' Sending your wishes…' : ' Send your wishes'}</button>
+        <AnimatePresence>{status && <motion.p className={`wishes-status ${status.type}`} role={status.type === 'error' ? 'alert' : 'status'} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }}>{status.text}</motion.p>}</AnimatePresence>
+      </form>
+    </div>
   );
 }
 
@@ -247,7 +265,7 @@ export default function Home({ visible, preloadVideo = true }) {
             <a className="btn ghost" href={`https://www.google.com/maps/dir/?api=1&destination=${q}`} target="_blank" rel="noreferrer"><Location size={18} /> Get directions</a></Reveal>); })}
       </Section>
 
-      <Section id="wishes" title="Send your wishes"><Reveal><Wishes /></Reveal></Section>
+      <Section id="wishes" title="Wishes" wide><Reveal><Wishes /></Reveal></Section>
 
       <Section id="rsvp" title="RSVP"><Reveal><Rsvp /></Reveal></Section>
 

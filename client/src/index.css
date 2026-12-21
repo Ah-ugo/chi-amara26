@@ -28,6 +28,30 @@ button{font:inherit;cursor:pointer}
 .venue{margin-bottom:2.5rem}.venue iframe{width:100%;height:300px;border:0;margin:1rem 0;filter:sepia(.25)}
 .form{display:grid;gap:1rem}.form label{display:grid;gap:.3rem;font-size:.95rem}
 input,select,textarea{font:inherit;padding:.75rem .8rem;border:1px solid #0004;background:#fffdf9;border-radius:2px;width:100%}
+.wishes-panel{display:grid;grid-template-columns:.9fr 1.1fr;max-width:900px;margin:0 auto;overflow:hidden;border:1px solid #6f4e3724;border-radius:8px;background:#fffdf9;box-shadow:0 24px 70px #3b2b2017}
+.wishes-intro{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;align-items:flex-start;padding:clamp(2rem,5vw,3.8rem);background:linear-gradient(145deg,#76563f,#4d352b);color:#fffdf9}
+.wishes-intro::after{position:absolute;z-index:-1;right:-5rem;bottom:-6rem;width:16rem;height:16rem;border:1px solid #ffffff20;border-radius:50%;box-shadow:0 0 0 2rem #ffffff08,0 0 0 4rem #ffffff06;content:''}
+.wishes-heart{display:grid;place-items:center;width:3.2rem;height:3.2rem;margin-bottom:2.2rem;border:1px solid #ffffff50;border-radius:50%;color:#e8c8a9}
+.wishes-kicker,.wishes-form-head span{margin:0;color:#e8c8a9;font-size:.75rem;font-weight:600;letter-spacing:.16em;text-transform:uppercase}
+.wishes-intro h3{max-width:12ch;margin:1rem 0;font-size:clamp(2rem,4vw,2.8rem);font-weight:400;font-style:italic;line-height:1.08}
+.wishes-intro>p:not(.wishes-kicker):not(.wishes-date):not(.wishes-privacy){max-width:34ch;margin:.4rem 0 2rem;color:#fffdf9d9;font:1.1rem/1.65 var(--serif)}
+.wishes-signoff{display:grid;gap:.2rem;margin-top:auto;font:italic 1rem var(--serif);color:#fffdf9b8}.wishes-signoff strong{font:italic 1.5rem var(--serif);color:#fffdf9}
+.wishes-date{display:flex;align-items:center;gap:.7rem;margin:2rem 0 0;font-size:.78rem;letter-spacing:.18em;color:#e8c8a9}
+.wishes-date i{width:3px;height:3px;border-radius:50%;background:#e8c8a9}
+.wishes-privacy{margin:1rem 0 0;color:#fffdf99c;font-size:.78rem}
+.wishes-form{align-content:center;gap:.65rem;padding:clamp(1.5rem,5vw,3.5rem)}
+.wishes-form-head{margin-bottom:.8rem}.wishes-form-head span{color:#6f4e37}.wishes-form-head p{margin:.4rem 0 0;color:#625b55;font:italic 1.2rem var(--serif)}
+.wishes-form label{margin-top:.7rem;color:#39322d;font-size:.88rem;font-weight:600}
+.wishes-form input,.wishes-form textarea{padding:.85rem 1rem;border:1px solid #6f4e3730;border-radius:4px;background:#fff;transition:border-color .2s,box-shadow .2s}
+.wishes-form input:focus,.wishes-form textarea:focus{border-color:#6f4e37;outline:0;box-shadow:0 0 0 3px #6f4e371a}
+.wishes-form textarea{min-height:150px;resize:vertical;line-height:1.55}
+.wishes-form input::placeholder,.wishes-form textarea::placeholder{color:#8e8780}
+.wishes-count{justify-self:end;margin-top:-.25rem;color:#6f4e37;font-size:.77rem;font-variant-numeric:tabular-nums}.wishes-count span{color:#817970}
+.wishes-submit{justify-content:center;width:100%;margin-top:.7rem;border-radius:4px;background:#6f4e37;color:#fff;transition:background .2s,transform .2s}
+.wishes-submit:hover:not(:disabled){background:#563a2b;transform:translateY(-1px)}.wishes-submit:disabled{cursor:wait;opacity:.7}
+.wishes-status{margin:.5rem 0 0;padding:.85rem 1rem;border:1px solid;border-radius:4px;font-size:.9rem;line-height:1.5}
+.wishes-status.success{border-color:#6b8e2340;background:#6b8e2310;color:#465e18}.wishes-status.error{border-color:#a7424240;background:#a742420d;color:#8b3434}
+@media(max-width:680px){.wishes-panel{grid-template-columns:1fr}.wishes-intro{padding:2rem}.wishes-heart{margin-bottom:1.5rem}.wishes-intro h3{max-width:16ch}.wishes-signoff{margin-top:1rem}.wishes-date{margin-top:1.4rem}.wishes-form{padding:1.5rem}}
 .chk{display:flex!important;grid-auto-flow:column;justify-content:start;align-items:center;gap:.6rem}.chk input{width:auto}fieldset{border:1px solid #0003;padding:.8rem 1rem}
 .seg{display:flex}.seg button{flex:1;padding:.8rem;border:1px solid var(--ink);background:none}.seg button.on{background:var(--char);color:var(--ivory)}
 .steps{display:flex;gap:.6rem;flex-wrap:wrap}.steps span{border:1px solid #0003;padding:.4rem .9rem;border-radius:99px}
